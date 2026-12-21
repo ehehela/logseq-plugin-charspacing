@@ -37,27 +37,43 @@ async function main() {
         "mark",
         "a"
     ]);
+    const rootSelector = "div.block-content.inline, div.query-table, .block-parents span, .kef-tocgen-into, .kef-tocgen-page > div > .page, .kef-kb-card-content";
+    const excludedSelector = [
+        "textarea", "input", "select", "button",
+        "[contenteditable]:not([contenteditable='false'])",
+        "[role='textbox']", "[role='presentation']", "[role='button']",
+        "pre", ".cp__fenced-code-block", ".ui-fenced-code-editor",
+    ].join(", ");
+    const renderedText = new WeakMap();
+    const body = parent.document.body;
+
     function renderSpacing(el) {
-        const textNodes = Array.from(getTextNodes(el)).filter(// source code like elements should be excluded.
-        (node)=>node.parentElement.attributes["role"]?.value !== "presentation");
+        if (!body.contains(el) || el.closest(excludedSelector)) return;
+        const textNodes = Array.from(getTextNodes(el));
+        const original = textNodes.map((node) => {
+            const previous = renderedText.get(node);
+            return previous?.display === node.data ? previous.original : node.data;
+        });
+        // Compute spacing from the host text, including when Logseq reuses DOM nodes.
+        const display = original.slice();
         for(let i = 0, inheritedSpace = false; i < textNodes.length; i++){
             const textNode = textNodes[i];
             const parent = textNode.parentElement;
             const nodeName = parent.nodeName.toLowerCase();
             // Inline code has a special handling.
             if (nodeName === "code") {
-                const prevText = textNodes[i - 1]?.data;
+                const prevText = display[i - 1];
                 if (prevText?.length > 0) {
                     const prevChar = prevText[prevText.length - 1];
                     if (latinHanziPattern.test(prevChar) && textNode.parentElement.nextSibling?.nodeName?.toLowerCase() !== "br" && inSameBlock(textNode.parentElement, textNodes[i - 1], el)) {
-                        textNodes[i - 1].data = `${prevText} `;
+                        display[i - 1] = `${prevText} `;
                     }
                 }
-                const nextText = textNodes[i + 1]?.data;
+                const nextText = display[i + 1];
                 if (nextText?.length > 0) {
                     const nextChar = nextText[0];
                     if (latinHanziPattern.test(nextChar) && textNode.parentElement.nextSibling?.nodeName?.toLowerCase() !== "br" && inSameBlock(textNode.parentElement, textNodes[i + 1], el)) {
-                        textNodes[i + 1].data = ` ${nextText}`;
+                        display[i + 1] = ` ${nextText}`;
                     }
                 }
                 // No space should be inherited after processing inline code.
@@ -71,7 +87,7 @@ async function main() {
             }
             // Join text with the first character of the next text node for
             // pattern matching.
-            let text = `${inheritedSpace ? " " : ""}${textNode.data}${textNodes[i + 1]?.data[0] ?? " "}`;
+            let text = `${inheritedSpace ? " " : ""}${display[i]}${display[i + 1]?.[0] ?? " "}`;
             // Reset value.
             inheritedSpace = false;
             for (const pattern of patterns){
@@ -82,10 +98,15 @@ async function main() {
                 [inheritedSpace, throwAway] = shouldInheritOrThrowAway(textNode, textNodes[i + 1], el);
             }
             text = text.substring(0, text.length - (inheritedSpace || throwAway ? 2 : 1));
-            // Avoid DOM mutation when possible.
-            if (textNode.data !== text) {
-                textNode.data = text;
+            display[i] = text;
+        }
+        for (const [i, node] of textNodes.entries()) {
+            if (display[i] === original[i]) {
+                renderedText.delete(node);
+            } else {
+                renderedText.set(node, { original: original[i], display: display[i] });
             }
+            if (node.data !== display[i]) node.data = display[i];
         }
     }
     function* getTextNodes(node) {
@@ -98,8 +119,7 @@ async function main() {
                     }
                     break;
                 case 1:
-                    // Exclude code blocks
-                    if (subnode.classList.contains("cp__fenced-code-block")) continue;
+                    if (subnode.matches(excludedSelector) || subnode.matches("div.block-content.inline")) continue;
                     yield* getTextNodes(subnode);
                     break;
             }
@@ -141,29 +161,39 @@ async function main() {
         }
         return parent;
     }
-    const observer = new MutationObserver((mutationList)=>{
-        for (const mutation of mutationList){
-            if (mutation.type === "childList") {
-                for (const node of mutation.addedNodes){
-                    if (node.querySelectorAll) {
-                        const nodes = node.querySelectorAll("div.block-content.inline, div.query-table, .block-parents span, .kef-tocgen-into, .kef-tocgen-page > div > .page, .kef-kb-card-content");
-                        for (const n of nodes){
-                            renderSpacing(n);
-                        }
-                    }
-                }
-            } else if (mutation.type === "attributes") {
-                if (mutation.target.classList.contains("cloze-revealed")) {
-                    renderSpacing(mutation.target);
-                }
-            } else if (mutation.type === "characterData") {
-                if (mutation.target.parentElement.closest(".kef-kb-card") != null) {
-                    renderSpacing(mutation.target.parentElement);
-                }
+    function collectRoots(element, roots) {
+        if (!element || element.closest(excludedSelector)) return;
+        const enclosing = element.closest(rootSelector);
+        if (enclosing) roots.add(enclosing);
+        for (const child of element.querySelectorAll(rootSelector)) roots.add(child);
+    }
+
+    function renderRoots(roots) {
+        for (const root of roots) {
+            // DB wraps the rendered title separately from block controls.
+            const header = root.querySelector(":scope > .block-content-inner > .block-head-wrap");
+            renderSpacing(header?.querySelector(".block-title-wrap") ?? header ?? root);
+        }
+    }
+
+    const observer = new MutationObserver((mutations) => {
+        const roots = new Set();
+        for (const { type, target, addedNodes } of mutations) {
+            if (type === "characterData" && renderedText.get(target)?.display === target.data) continue;
+            if (type === "attributes" && !target.classList.contains("cloze-revealed")) continue;
+            const element = target.nodeType === 1 ? target : target.parentElement;
+            if (!element || element.closest(excludedSelector)) continue;
+            const root = element.closest(rootSelector);
+            if (root) roots.add(root);
+            else if (type === "attributes") roots.add(element);
+            for (const node of addedNodes) {
+                if (node.nodeType === 1) collectRoots(node, roots);
             }
         }
+        renderRoots(roots);
     });
-    observer.observe(parent.document.body, {
+    renderRoots(new Set(body.querySelectorAll(rootSelector)));
+    observer.observe(body, {
         subtree: true,
         childList: true,
         attributes: true,
@@ -174,6 +204,13 @@ async function main() {
     });
     logseq.beforeunload(async ()=>{
         observer.disconnect();
+        const document = body.ownerDocument;
+        const nodes = document.createTreeWalker(body, document.defaultView.NodeFilter.SHOW_TEXT);
+        while (nodes.nextNode()) {
+            const node = nodes.currentNode;
+            const text = renderedText.get(node);
+            if (text?.display === node.data) node.data = text.original;
+        }
     });
     console.log("#charspacing loaded");
 }
