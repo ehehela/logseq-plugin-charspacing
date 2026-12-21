@@ -1,6 +1,5 @@
 const html = require("@rollup/plugin-html");
 const { nodeResolve } = require("@rollup/plugin-node-resolve");
-const { swc } = require("rollup-plugin-swc3");
 const { title } = require("./package.json");
 
 module.exports = {
@@ -12,7 +11,6 @@ module.exports = {
   },
   plugins: [
     nodeResolve({ browser: true }),
-    swc({ jsc: { target: "es2020" } }),
     html({
       title,
       template: ({ files, title }) => {
