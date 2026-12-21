@@ -1,14 +1,14 @@
-# logseq-plugin-charspacing
-
-本仓库面向 Markdown 版 Logseq。插件逻辑根据 `v1.5.0` 发行包中的 JavaScript 恢复，并参考了公开的 `v1.1.9` 源码。Rollup 配置根据发行包中的依赖声明和入口 HTML 重建。
-
-在项目根目录执行 `npm ci` 和 `npm run build` 可生成 `dist/index.html`。本项目使用 Node.js 22 验证构建。
+# Char Spacing Rev
 
 在中英文单词间添加一个空格，看起来会更美观一点。不影响源文件，也不影响编辑模式，对你的内容无害。
 
 Render an extra space between Chinese and Latin characters to make the document look better. This doesn't affect the source file, nor it affects the editing mode.
 
-## 效果展示 (Showcase)
+`Char Spacing Rev`是已删库的[`Char Spacing`](https://github.com/sethyuan/logseq-plugin-charspacing)的续版，沿用原插件 ID `_sethyuan-logseq-charspacing`。如果已安装旧版，安装本插件会升级旧版，并保留原有设置。
+
+`Char Spacing Rev` continues the original [`Char Spacing`](https://github.com/sethyuan/logseq-plugin-charspacing) plugin, whose repository has been deleted. It keeps the original plugin ID, `_sethyuan-logseq-charspacing`. If you already have the original plugin installed, installing this version will upgrade it in place and preserve your settings.
+
+## 效果展示 · Showcase
 
 开启插件 (Enabled)：
 
@@ -18,8 +18,26 @@ Render an extra space between Chinese and Latin characters to make the document 
 
 ![without](./without.png)
 
-## Buy me a coffee
+## 安装与使用 · Installation
 
-如果您认为我所开发的软件对您有所帮助，并且愿意给予肯定和支持，不妨扫描下方的二维码进行打赏。感谢您的支持与关注。
+1. 下载 [GitHub Releases](https://github.com/ehehela/logseq-plugin-charspacing/releases) 中的 `logseq-plugin-charspacing-v*.zip` 并解压。
+2. 在 Logseq 中启用开发者模式，打开插件页面，选择「加载未打包插件」，然后选择解压后包含 `package.json` 的目录。
+3. 启用后阅读视图会自动调整间距。可在插件设置中开启斜杠间距，将 `人/天` 显示为 `人 / 天`。
 
-![wx](https://user-images.githubusercontent.com/3410293/236807219-cf21180a-e7f8-44a9-abde-86e1e6df999b.jpg) ![ap](https://user-images.githubusercontent.com/3410293/236807256-f79768a7-16e0-4cbf-a9f3-93f230feee30.jpg)
+Download and extract the plugin ZIP from GitHub Releases. Enable Developer Mode in Logseq, choose **Load unpacked plugin**, and select the extracted folder containing `package.json`. Spacing is applied automatically in the reading view. The slash-spacing option is available in plugin settings.
+
+## 构建与发布 · Build and release
+
+使用 Node.js 22 构建。生成安装 ZIP 还需 PowerShell 7（`pwsh`）。
+
+```sh
+npm ci
+npm run build
+npm run package
+```
+
+加载源码目录时，构建入口为 `dist/index.html`。`npm run package` 会重新构建并把安装 ZIP 写入 `release/`。GitHub Release 发布后，工作流会构建并上传同一个安装 ZIP。发行标签使用 `v<package.json 中的版本>`，例如 `v1.6.0`。
+
+## 来源与许可 · Credits and license
+
+原作者是 Seth Yuan（`sethyuan`），现由 [ehehela](https://github.com/ehehela) 维护。插件逻辑从原项目 `sethyuan/logseq-plugin-charspacing` 的 `v1.5.0` 发行包恢复，参考了 [v1.1.9 源码镜像](https://github.com/qbosen/logseq-plugin-charspacing)，并加入 Logseq DB 渲染适配。项目按 [MIT 许可证](./LICENSE) 发布。

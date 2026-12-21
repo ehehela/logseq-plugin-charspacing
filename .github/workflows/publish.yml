@@ -1,0 +1,38 @@
+name: Build Logseq release package
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check release version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          expected_tag="v$(node -p 'require("./package.json").version')"
+          if [[ "$RELEASE_TAG" != "$expected_tag" ]]; then
+            printf 'Expected release tag %s, got %s\n' "$expected_tag" "$RELEASE_TAG" >&2
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run package
+      - name: Attach plugin ZIP
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" "release/logseq-plugin-charspacing-${RELEASE_TAG}.zip"

@@ -1,6 +1,7 @@
 const html = require("@rollup/plugin-html");
 const { nodeResolve } = require("@rollup/plugin-node-resolve");
 const { swc } = require("rollup-plugin-swc3");
+const { title } = require("./package.json");
 
 module.exports = {
   input: "src/index.js",
@@ -13,7 +14,7 @@ module.exports = {
     nodeResolve({ browser: true }),
     swc({ jsc: { target: "es2020" } }),
     html({
-      title: "logseq plugin",
+      title,
       template: ({ files, title }) => {
         const entry = files.js.find((file) => file.isEntry).fileName;
         return `<!DOCTYPE html>
