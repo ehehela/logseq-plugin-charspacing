@@ -36,7 +36,7 @@ npm run build
 npm run package
 ```
 
-加载源码目录时，构建入口为 `dist/index.html`。`npm run package` 会重新构建并把安装 ZIP 写入 `release/`。GitHub Release 发布后，工作流会构建并上传同一个安装 ZIP。发行标签使用 `v<package.json 中的版本>`，例如 `v1.6.0`。
+加载源码目录时，构建入口为 `dist/index.html`。`npm run package` 会重新构建并把安装 ZIP 写入 `release/`。推送与 `package.json` 版本匹配的标签（例如 `v1.6.0`）后，工作流会构建安装 ZIP，并创建带有自动发行说明的 GitHub Release。若该标签已有 Release，工作流会上传安装 ZIP，并替换同名附件。
 
 ## 来源与许可 · Credits and license
 
