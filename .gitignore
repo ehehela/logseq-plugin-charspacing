@@ -1,3 +1,4 @@
 .test-env/
 node_modules/
 dist/
+logseq-plugin-charspacing.code-workspace
