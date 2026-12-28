@@ -4,9 +4,9 @@
 
 Render an extra space between Chinese and Latin characters to make the document look better. This doesn't affect the source file, nor it affects the editing mode.
 
-`Char Spacing Rev`是已删库的[`Char Spacing`](https://github.com/sethyuan/logseq-plugin-charspacing)的续版，沿用原插件 ID `_sethyuan-logseq-charspacing`。如果已安装旧版，安装本插件会升级旧版，并保留原有设置。
+`Char Spacing Rev`是已删库的 [Char Spacing](https://github.com/sethyuan/logseq-plugin-charspacing) 的续版，沿用原插件 ID `_sethyuan-logseq-charspacing`。如果已安装旧版，安装本插件会升级旧版，并保留原有设置。
 
-`Char Spacing Rev` continues the original [`Char Spacing`](https://github.com/sethyuan/logseq-plugin-charspacing) plugin, whose repository has been deleted. It keeps the original plugin ID, `_sethyuan-logseq-charspacing`. If you already have the original plugin installed, installing this version will upgrade it in place and preserve your settings.
+`Char Spacing Rev` continues the original [Char Spacing](https://github.com/sethyuan/logseq-plugin-charspacing) plugin, whose repository has been deleted. It keeps the original plugin ID, `_sethyuan-logseq-charspacing`. If you already have the original plugin installed, installing this version will upgrade it in place and preserve your settings.
 
 ## 效果展示 · Showcase
 
